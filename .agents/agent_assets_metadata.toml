@@ -1,0 +1,56 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "wx0RyO1es06ciPKWXyiYh"
+uri = "file://attached_assets/generated_images/product_classic_black.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "6Wnud_kbnCaX4Id--KBdm"
+uri = "file://attached_assets/generated_images/product_navy_open.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "zhMYm-ZaGik_ZGihQXWsE"
+uri = "file://attached_assets/generated_images/product_rose_kaftan.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "rNkQIyoL7e7Uhq2LUpbZo"
+uri = "file://attached_assets/generated_images/product_olive_belted.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "BMGQljAu2O7nAQO1R5LTz"
+uri = "file://attached_assets/generated_images/product_burgundy_lace.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "xBfcN0qS0fUAS1buJgeWp"
+uri = "file://attached_assets/generated_images/product_ivory_pearl.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "de4iL2RcUdxGrlHsQLt-8"
+uri = "file://attached_assets/generated_images/product_charcoal_hooded.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "sRwnxC7EcFh2utj-JroKL"
+uri = "file://attached_assets/generated_images/product_lavender_dress.png"
+type = "image"
+title = "generated_image"
+
+[[generated]]
+id = "76HrT7lMMTlVgcT5xi5B9"
+uri = "file://attached_assets/generated_images/hero_banner.png"
+type = "image"
+title = "generated_image"

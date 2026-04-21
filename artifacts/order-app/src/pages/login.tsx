@@ -74,7 +74,7 @@ export default function LoginPage() {
                 href="/"
                 className="text-sm text-muted-foreground hover:text-foreground transition-colors"
               >
-                ← Back to order form
+                ← Back to store
               </Link>
             </div>
           </CardContent>

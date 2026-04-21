@@ -1,7 +1,8 @@
 import { Router, type IRouter } from "express";
 import { z } from "zod";
 import mongoose from "mongoose";
-import { OrderModel, ORDER_STATUSES } from "../models/Order";
+import { OrderModel, ORDER_STATUSES, serializeOrder } from "../models/Order";
+import { ProductModel } from "../models/Product";
 import { requireAdmin } from "../lib/auth";
 import { sendNewOrderEmail } from "../lib/mailer";
 
@@ -10,7 +11,8 @@ const router: IRouter = Router();
 const createOrderSchema = z.object({
   name: z.string().min(1).max(120),
   email: z.string().email(),
-  product: z.string().min(1).max(200),
+  phone: z.string().max(40).optional().default(""),
+  productId: z.string().min(1),
   quantity: z.coerce.number().int().min(1).max(10000),
   address: z.string().min(1).max(1000),
 });
@@ -21,28 +23,34 @@ router.post("/orders", async (req, res) => {
     res.status(400).json({ error: "Invalid order", issues: parsed.error.flatten() });
     return;
   }
+  const { productId, ...rest } = parsed.data;
+  if (!mongoose.isValidObjectId(productId)) {
+    res.status(400).json({ error: "Invalid productId" });
+    return;
+  }
+  const product = await ProductModel.findById(productId);
+  if (!product) {
+    res.status(404).json({ error: "Product not found" });
+    return;
+  }
   try {
-    const order = await OrderModel.create(parsed.data);
+    const order = await OrderModel.create({
+      ...rest,
+      productId: product._id,
+      productName: product.name,
+      productImage: product.image,
+      price: product.price,
+    });
     void sendNewOrderEmail({
       id: String(order._id),
       name: order.name,
       email: order.email,
-      product: order.product,
+      product: `${order.productName} ($${order.price.toFixed(2)})`,
       quantity: order.quantity,
       address: order.address,
       createdAt: order.createdAt,
     });
-    res.status(201).json({
-      id: String(order._id),
-      name: order.name,
-      email: order.email,
-      product: order.product,
-      quantity: order.quantity,
-      address: order.address,
-      status: order.status,
-      createdAt: order.createdAt,
-      updatedAt: order.updatedAt,
-    });
+    res.status(201).json(serializeOrder(order));
   } catch (err) {
     req.log.error({ err }, "Failed to create order");
     res.status(500).json({ error: "Failed to create order" });
@@ -65,27 +73,13 @@ router.get("/orders", requireAdmin, async (req, res) => {
   if (status) filter.status = status;
   if (q && q.trim()) {
     const rx = new RegExp(q.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i");
-    filter.$or = [{ name: rx }, { email: rx }, { product: rx }, { address: rx }];
+    filter.$or = [{ name: rx }, { email: rx }, { productName: rx }, { address: rx }];
   }
   const orders = await OrderModel.find(filter).sort({ createdAt: -1 }).limit(500);
-  res.json({
-    orders: orders.map((o) => ({
-      id: String(o._id),
-      name: o.name,
-      email: o.email,
-      product: o.product,
-      quantity: o.quantity,
-      address: o.address,
-      status: o.status,
-      createdAt: o.createdAt,
-      updatedAt: o.updatedAt,
-    })),
-  });
+  res.json({ orders: orders.map(serializeOrder) });
 });
 
-const updateStatusSchema = z.object({
-  status: z.enum(ORDER_STATUSES),
-});
+const updateStatusSchema = z.object({ status: z.enum(ORDER_STATUSES) });
 
 router.patch("/orders/:id/status", requireAdmin, async (req, res) => {
   const id = req.params.id;
@@ -107,24 +101,14 @@ router.patch("/orders/:id/status", requireAdmin, async (req, res) => {
     res.status(404).json({ error: "Order not found" });
     return;
   }
-  res.json({
-    id: String(order._id),
-    name: order.name,
-    email: order.email,
-    product: order.product,
-    quantity: order.quantity,
-    address: order.address,
-    status: order.status,
-    createdAt: order.createdAt,
-    updatedAt: order.updatedAt,
-  });
+  res.json(serializeOrder(order));
 });
 
 router.get("/orders/stats", requireAdmin, async (_req, res) => {
   const counts = await OrderModel.aggregate<{ _id: string; count: number }>([
     { $group: { _id: "$status", count: { $sum: 1 } } },
   ]);
-  const result: Record<string, number> = { Pending: 0, Processing: 0, Completed: 0, total: 0 };
+  const result: Record<string, number> = { Pending: 0, Confirmed: 0, Delivered: 0, total: 0 };
   for (const c of counts) {
     result[c._id] = c.count;
     result.total += c.count;

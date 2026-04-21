@@ -1,27 +1,43 @@
-# Workspace
+# Order App
 
 ## Overview
 
-pnpm workspace monorepo using TypeScript. Each package manages its own dependencies.
+Full-stack order management app:
+- Public order form (name, email, product, quantity, address)
+- Admin dashboard with JWT-protected login, filters, and per-order status updates (Pending / Processing / Completed)
+- New orders are persisted to MongoDB and trigger an email notification to the admin via Gmail SMTP
 
 ## Stack
 
-- **Monorepo tool**: pnpm workspaces
-- **Node.js version**: 24
-- **Package manager**: pnpm
-- **TypeScript version**: 5.9
-- **API framework**: Express 5
-- **Database**: PostgreSQL + Drizzle ORM
-- **Validation**: Zod (`zod/v4`), `drizzle-zod`
-- **API codegen**: Orval (from OpenAPI spec)
-- **Build**: esbuild (CJS bundle)
+- **Backend**: Express 5 (TypeScript) at `artifacts/api-server`, Mongoose for MongoDB, Nodemailer (Gmail), `jsonwebtoken` for auth
+- **Frontend**: React + Vite + Tailwind + shadcn/ui at `artifacts/order-app`, wouter for routing
+- **Monorepo**: pnpm workspaces, Node 24
 
-## Key Commands
+## Pages
 
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- `pnpm --filter @workspace/api-server run dev` — run API server locally
+- `/` — order form (public)
+- `/login` — admin sign-in
+- `/admin` — admin dashboard (search, status filter, status update, order details)
 
-See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.
+## API
+
+- `POST   /api/orders` — create order (public). Triggers admin email.
+- `POST   /api/auth/login` — admin login → `{ token }`
+- `GET    /api/orders?status=&q=` — list orders (admin only)
+- `PATCH  /api/orders/:id/status` — update status (admin only)
+- `GET    /api/orders/stats` — counts by status (admin only)
+
+## Required Secrets
+
+- `MONGODB_URI` — MongoDB connection string
+- `GMAIL_USER`, `GMAIL_APP_PASSWORD` — Gmail account + 16-char App Password
+- `ADMIN_EMAIL_TO` — recipient for new-order notifications
+- `ADMIN_USERNAME`, `ADMIN_PASSWORD` — admin login credentials
+- `JWT_SECRET` — secret for signing admin JWTs
+
+## Run locally
+
+- API: `pnpm --filter @workspace/api-server run dev`
+- Web: `pnpm --filter @workspace/order-app run dev`
+
+The shared proxy serves the web app at `/` and the API at `/api`.
